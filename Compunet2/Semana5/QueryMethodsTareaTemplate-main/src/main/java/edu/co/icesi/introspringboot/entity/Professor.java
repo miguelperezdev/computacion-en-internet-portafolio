@@ -1,5 +1,6 @@
 package edu.co.icesi.introspringboot.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.List;
 
@@ -12,7 +13,7 @@ public class Professor {
     private Integer id;
 
     private String name;
-
+    @JsonIgnore
     @OneToMany(mappedBy = "professor")
     private List<Course> courses;
 
