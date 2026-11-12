@@ -1,39 +1,27 @@
-import Link from "next/link";
-import { Brand } from "./Brand";
-import type { NavLink } from "@/interfaces/nav-links.interface";
+"use client"
+import { Brand } from './Brand'
+import { NavLinks } from '@/interfaces/nav-links.interface'
+import { usePathname } from 'next/navigation'
 
-const DEFAULT_LINKS: NavLink[] = [
-  { href: "/", title: "Inicio" },
-  { href: "/students", title: "Students" },
-  { href: "/about", title: "About" },
-];
+export const Navbar = ({links} : {links: NavLinks[]}) => {
+  const pathname = usePathname();
 
-interface NavbarProps {
-  links?: NavLink[];
-}
-
-export const Navbar = ({ links = DEFAULT_LINKS }: NavbarProps) => {
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-black/70 backdrop-blur">
-      <nav className="mx-auto flex w-full max-w-6xl items-center gap-6 px-6 py-4 text-sm text-zinc-400">
-        <Link
-          href="/"
-          className="mr-auto flex items-center gap-3 text-base font-semibold text-white"
-        >
-          <Brand />
-          <span className="hidden sm:inline">Computación en Internet</span>
-        </Link>
-
-        {links.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="transition-colors hover:text-white"
+     <nav className="flex items-center gap-6 bg-gray-900 px-6 py-4 text-slate-300">
+        <a href="/" className="mr-auto text-lg font-bold text-white">
+          <Brand/>
+        </a>
+        {links ? links.map((link) => (
+          <a 
+          key={link.href} 
+          href={link.href}
+          className={pathname === link.href ? "font-bold text-white" : "hover:text-amber-400"}
           >
             {link.title}
-          </Link>
-        ))}
+          </a>
+        )) : ""}
+        
       </nav>
-    </header>
-  );
-};
+  )
+}
+

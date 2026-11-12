@@ -1,32 +1,16 @@
-import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import React from 'react'
 
-interface SectionProps {
-  id: string;
-  title: string;
-  description?: string;
-  children: ReactNode;
-  className?: string;
+type SectionProps = {
+    id:string;
+    title: string;
+    children: React.ReactNode;
 }
 
-export const Section = ({
-  id,
-  title,
-  description,
-  children,
-  className,
-}: SectionProps) => {
+export const Section = ({id, title, children}: SectionProps) => {
   return (
-    <section id={id} className={cn("space-y-4", className)}>
-      <div className="space-y-1">
-        <h2 className="text-2xl font-semibold tracking-tight text-white">
-          {title}
-        </h2>
-        {description ? (
-          <p className="max-w-2xl text-sm text-zinc-400">{description}</p>
-        ) : null}
-      </div>
-      {children}
+    <section id={id} className="space-y-4">
+        <h2 className="text-2xl font-bold">{title}</h2>
+        {children}
     </section>
-  );
-};
+  )
+}

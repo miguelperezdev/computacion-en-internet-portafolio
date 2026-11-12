@@ -1,4 +1,4 @@
-export interface NavLink {
-  href: string;
-  title: string;
+export interface NavLinks {
+    href:string;
+    title:string;
 }

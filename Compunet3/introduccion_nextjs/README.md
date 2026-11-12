@@ -1,151 +1,272 @@
-# Computación en Internet — Proyecto Next.js
+# DashStudents Frontend
 
-Frontend de ejemplo construido con **Next.js 16 (App Router)**. Muestra una tabla de
-estudiantes obtenida desde un backend con **axios**, componentes reutilizables y un
-paginador que trabaja con `skip` / `limit`.
+Frontend en Next.js (App Router) para la API de estudiantes hecha con NestJS + Postgres. Se construye por etapas en Computación en Internet 3 (2026-2). Este README documenta únicamente lo que existe hoy en el repo.
+
+## Inicio rápido
+
+```bash
+pnpm install
+# crear .env.local con API_URL (ver "Variables de entorno")
+pnpm dev                     # http://localhost:3000
+```
+
+La API de estudiantes (NestJS) debe estar corriendo, por ejemplo en `http://localhost:9000/api`, y poblada con `GET http://localhost:9000/api/seed`.
 
 ## Stack
 
-- **Next.js** `16.4.3`
-- **React** `19.3.0`
-- **TypeScript** `^5`
-- **Tailwind CSS** `^4` + `@tailwindcss/turbopack`
-- **axios** para consumir la API
-- **lucide-react** para iconos
+| Pieza | Versión / decisión |
+|-------|--------------------|
+| Next.js | 16.4.2 (App Router, Turbopack) |
+| React | 19.3.0 |
+| Estilos | Tailwind CSS 4 |
+| Lenguaje | TypeScript, alias de importación `@/*` |
+| Cliente HTTP | axios (solo servidor, ver `lib/api.ts`) |
+| Gestor de paquetes | pnpm |
+
+> `next.config.ts` tiene activados `cacheComponents` y `partialPrefetching`. No es el Next.js de los tutoriales antiguos: consulta `node_modules/next/dist/docs/` antes de fiarte de la memoria.
 
 ## Variables de entorno
 
-Crea un archivo `.env` en la raíz del proyecto:
-
-```env
-API_URL=http://localhost:3000/api
-```
-
-La variable `API_URL` solo se usa en el servidor (no tiene prefijo `NEXT_PUBLIC`),
-así que no se expone al navegador.
-
-> **Importante:** si tu backend está en `http://localhost:3000`, el frontend de
-> Next.js no puede usar también el puerto `3000`. Ejecuta el frontend en otro puerto:
->
-> ```bash
-> npm run dev -- -p 3001
-> ```
-
-## Ejecutar
-
-```bash
-npm install      # instalar dependencias
-npm run dev      # servidor de desarrollo en http://localhost:3000
-npm run build    # compilación de producción
-npm start        # servidor de producción (tras `build`)
-npm run lint     # ESLint
-```
-
-## Estructura
-
-```
-app/
-  layout.tsx              # Layout raíz: tema oscuro, navbar y footer
-  page.tsx                # Página principal: tabla paginada + about
-  error.tsx               # Error boundary de la API
-  about/page.tsx          # Ruta /about
-  students/
-    layout.tsx            # Layout de la sección /students
-    page.tsx              # Ruta /students
-
-components/
-  Brand.tsx               # Logotipo de la app
-  Footer.tsx              # Pie de página
-  Navbar.tsx              # Barra de navegación
-  Section.tsx             # Sección reutilizable con título/descripción
-  students/
-    StudentsTableAsync.tsx     # Server Component que consulta la API
-    StudentTableSkeleton.tsx   # Fallback de carga
-    StudentTableContainer.tsx  # Estado de paginación + tabla + paginador
-    StudentTable.tsx           # Tabla presentacional
-    StudentRow.tsx             # Una fila de la tabla
-    StudentBadge.tsx           # Badge Active/Inactive
-    StudentSubjects.tsx        # Materias favoritas
-    StudentGrades.tsx          # Notas por materia
-  ui/
-    Pagination.tsx             # Paginador (skip / limit, páginas)
-
-services/
-  student.service.ts      # Clase StudentService con axios
-
-hooks/
-  usePagination.ts        # Hook con skip, limit, página actual y navegación
-
-lib/
-  pagination.ts           # Helpers paginate() y getPaginationMeta()
-  utils.ts                # cn() para combinar clases
-
-interfaces/
-  student.interface.ts    # Tipos Student, Gender, Grade
-  pagination.interface.ts # Tipos PaginationParams y PaginationMeta
-  nav-links.interface.ts  # Tipo NavLink
-
-data/
-  students.mock.ts        # Datos de ejemplo (ya no se usan en las páginas)
-```
-
-## Consumo de la API
-
-`services/student.service.ts` crea una instancia de axios con `API_URL` y expone:
-
-```ts
-const students = await studentService.getStudents();
-```
-
-`StudentsTableAsync` es un Server Component que espera la petición con
-`connection()` y luego llama al servicio. Así Next no intenta consultar el backend
-durante el build; la tabla se renderiza en cada request.
-
-Las páginas envuelven ese componente en `<Suspense>` para mostrar el skeleton
-mientras llega la respuesta:
-
-```tsx
-<Suspense fallback={<StudentTableSkeleton />}>
-  <StudentsTableAsync />
-</Suspense>
-```
-
-Si el backend no responde, `app/error.tsx` muestra el error y un botón para
-reintentar.
-
-### Cargar datos de prueba
-
-Si la tabla muestra **“No hay estudiantes para mostrar”**, significa que axios
-funcionó pero el backend devolvió `[]`. Puedes cargar los datos iniciales con:
-
-```bash
-curl http://localhost:9000/api/seed
-```
-
-> **Ojo:** el seed elimina los estudiantes actuales y vuelve a insertar los datos
-> iniciales. Úsalo solo en desarrollo.
-
-Para verificar manualmente la respuesta del backend:
-
-```bash
-curl http://localhost:9000/api/student
-```
-
-## Paginación
-
-`StudentTableContainer` es un Client Component que usa `usePagination` y
-`paginate`. El paginador permite:
-
-- Cambiar de página (primera, anterior, siguiente, última).
-- Elegir `limit` (filas por página): `2`, `3`, `5` o `10`.
-- Ver el `skip` y `limit` actuales junto con el rango mostrado.
-
-La API devuelve todos los estudiantes y la paginación se hace en el cliente.
-Si tu backend soporta paginación por `skip` / `limit`, la lógica de
-`lib/pagination.ts` y `usePagination` ya está preparada para enviar esos valores.
+| Variable | Alcance | Para qué sirve |
+|----------|---------|----------------|
+| `API_URL` | Solo servidor | URL base de la API NestJS, p. ej. `http://localhost:9000/api` |
 
 ## Rutas
 
-- `/` — Página principal con navbar, tabla paginada y sección about.
-- `/students` — Sección de estudiantes con su propio layout.
-- `/about` — Información del proyecto.
+| Ruta | Archivo | Contenido |
+|------|---------|-----------|
+| `/` | `app/(public)/page.tsx` | Zona pública (placeholder "Zona publica") |
+| `/students` | `app/(dashboard)/students/page.tsx` | Tabla de estudiantes con búsqueda y paginación (`GET {API_URL}/student`). Acepta `?q=texto&page=2` |
+| `/students/[id]` | `app/(dashboard)/students/[id]/page.tsx` | Detalle de un estudiante (`GET {API_URL}/student/{id}`), con caché y pre-render por `generateStaticParams` |
+| `/about` | `app/about/page.tsx` | Sección "About this project" |
+| `/counter` | `app/(dashboard)/counter/page.tsx` | Contador interactivo (Client Component) |
+
+Regla de oro del App Router: **la carpeta define la URL, el archivo define el rol** (`page.tsx`, `layout.tsx`, `route.ts`).
+
+### Route groups: `(public)` y `(dashboard)`
+
+Las carpetas entre paréntesis son *route groups*: **no aparecen en la URL**, solo sirven para agrupar rutas y darles un layout propio.
+
+- `(dashboard)` tiene su `layout.tsx`, que agrega un `<h1>Dashboard</h1>` encima de `/students`, `/students/[id]` y `/counter`.
+- `(public)` agrupa la home (`/`), sin layout propio.
+- `about` quedó fuera de ambos grupos: solo usa el layout raíz.
+
+## Estructura del proyecto
+
+```
+app/
+  layout.tsx            Layout raíz: Navbar + <main> que envuelve todas las páginas
+  (public)/
+    page.tsx            /
+  (dashboard)/
+    layout.tsx          Layout del dashboard (título "Dashboard")
+    students/page.tsx   /students
+    students/[id]/page.tsx  /students/:id
+    counter/page.tsx    /counter
+  about/page.tsx        /about
+components/
+  Brand.tsx             Marca "Dash" + "Students"
+  Navbar.tsx            Client Component (usePathname para resaltar el link activo)
+  Section.tsx           Contenedor con id, título y children
+  Paginator.tsx         Paginador por links (<, números con "...", >); conserva los params
+  students/
+    StudentTable.tsx    Tabla; recibe students por props
+    StudentRow.tsx      Fila de un estudiante
+    StudentBadge.tsx    Badge Active / Inactive
+    StudentSearch.tsx   Client Component: input de búsqueda con debounce que escribe `?q=`
+lib/
+  api.ts                Instancia de axios (baseURL = API_URL) y clase ApiError; solo servidor
+  student-api.ts        getStudents y getStudent: llamadas a la API con caché
+  student-list.ts       Funciones puras: filterStudents, paginate, getPageNumbers
+data/students.mock.ts   Mock tipado de estudiantes
+interfaces/
+  student.interface.ts  Tipo Student
+  nav-links.interface.ts  Tipo NavLinks ({ href, title })
+```
+
+## Cómo está construido
+
+### Componentes y props
+
+- Los datos bajan por props: `Navbar` recibe `links`, `StudentTable` recibe `students`, y `Section` envuelve a sus hijos con `children`.
+- `StudentTable` no sabe de dónde vienen los datos: antes recibía el mock de `data/students.mock.ts`, ahora recibe la respuesta de la API, sin cambiar la tabla, la fila ni el badge.
+- Las listas usan `key={student.id}` en el elemento que devuelve el `.map`.
+
+### Server vs Client Components
+
+| Server Component (por defecto) | Client Component (`"use client"`) |
+|--------------------------------|-----------------------------------|
+| Puede ser `async`, lee datos y secretos | No puede ser `async` |
+| Su JS no se envía al navegador | Su JS se envía y se hidrata |
+| Sin `useState`, `useEffect` ni `onClick` | Hooks, eventos y APIs del navegador |
+
+En este repo:
+
+- **Server Components:** `StudentTable`, `StudentRow`, `StudentBadge`, `Section`, `Brand`, `Paginator` y el layout. `app/(dashboard)/students/page.tsx` también lo es: llama a `getStudents()` y usa `connection()`, por eso no lleva `"use client"`.
+- **Client Components:** `Navbar` (necesita `usePathname`), `StudentSearch` (necesita `useRouter`, `useSearchParams` y `onChange`) y `app/(dashboard)/counter/page.tsx` (necesita `useState` y `onClick`).
+
+`"use client"` no significa "solo se renderiza en el cliente": significa "desde aquí hacia abajo el código también viaja al navegador". Por eso solo se marca lo que lo necesita, y no el layout completo.
+
+### Búsqueda y paginación en `/students`
+
+El estado vive en la URL (`/students?q=ana&page=2`), no en `useState`: así se puede compartir el link y funciona el botón "atrás".
+
+1. `StudentSearch` (cliente) espera 300 ms tras teclear, arma `?q=` con `router.replace`, y borra `page` para volver a la primera página.
+2. `StudentResults` (async, dentro de `Suspense`) lee `searchParams`, pide los estudiantes con `getStudents()` (`GET {API_URL}/student?limit=1000`, en caché) y aplica `filterStudents` (por id, nombre o nickname, sin distinguir mayúsculas) y luego `paginate` (6 por página, `PAGE_SIZE`; la página se ajusta al rango válido).
+3. `Paginator` genera los links con `Link` y conserva `q` en cada uno.
+
+Hay dos `Suspense`: uno para el buscador (usa `useSearchParams`) y otro con el fallback "Cargando estudiantes..." para los resultados. El filtrado y la paginación ocurren en memoria sobre lo que devuelva la API, no en la API.
+
+## Capa de acceso a la API: `lib/api.ts` y `lib/student-api.ts`
+
+Las páginas ya no llaman a `fetch` directamente: pasan por esta capa.
+
+### `lib/api.ts`
+
+- `import "server-only"`: si un Client Component lo importa, el build falla. Así `API_URL` no viaja al navegador.
+- `api`: instancia de axios con `baseURL: process.env.API_URL`, header `Content-Type: application/json` y `timeout` de 10 s.
+- `ApiError(status, message)`: error propio con el status HTTP (definido, aún sin usar).
+- El interceptor de respuesta hoy es un passthrough; es el lugar para mapear errores a `ApiError`.
+
+### `lib/student-api.ts`
+
+Ambas funciones usan `"use cache"` + `cacheLife("minutes")` (requiere `cacheComponents`):
+
+| Función | Request | Tag de caché |
+|---------|---------|--------------|
+| `getStudents(limit = 1000)` | `GET /student?limit={limit}` | `students` |
+| `getStudent(term)` | `GET /student/{term}` (con `encodeURIComponent`) | `student` |
+
+También reexporta los tipos `Student` y `Grade`.
+
+## Qué hace `lib/student-list.ts`
+
+Tres funciones puras (sin estado, sin efectos, sin dependencias de React) que usa `app/(dashboard)/students/page.tsx` para buscar y paginar en memoria. Al ser puras son fáciles de probar y funcionan igual en servidor y cliente.
+
+### Tipo `Searchable`
+
+```ts
+type Searchable = { name: string; nickname: string; id: string }
+```
+
+Contrato mínimo de lo que se puede buscar. Las funciones no dependen de `Student` completo, solo de estos tres campos.
+
+### `filterStudents(students, term = "")`
+
+```ts
+export function filterStudents<T extends Searchable>(students: T[], term = ""): T[]
+```
+
+1. **Genérico `T extends Searchable`:** acepta cualquier objeto que tenga `id`, `name` y `nickname`, y devuelve el mismo tipo `T` (no pierde los demás campos del estudiante).
+2. **Normalización:** `term.trim().toLowerCase()` quita espacios y pasa a minúsculas.
+3. **Atajo:** si el término queda vacío, devuelve la lista original sin filtrar.
+4. **Filtro:** conserva al estudiante si **alguno** de `[id, name, nickname]` incluye el término (`.some` + `.includes`), también en minúsculas, así que no distingue mayúsculas.
+
+### `paginate(students, page, pageSize)`
+
+```ts
+export function paginate<T>(students: T[], page: number, pageSize: number)
+```
+
+1. **`totalPages`:** `Math.ceil(total / pageSize)`, con mínimo 1 (`Math.max`) para que una lista vacía siga teniendo "página 1".
+2. **`current`:** ajusta la página pedida al rango válido `[1, totalPages]`, por eso `?page=999` o `?page=-3` no rompen nada.
+3. **`start`:** índice inicial `(current - 1) * pageSize`.
+4. **Resultado:** `{ students, current, totalPages, total }`, donde `students` es el `slice(start, start + pageSize)` y `total` es la cantidad antes de paginar.
+
+### `getPageNumbers(current, total)`
+
+```ts
+export function getPageNumbers(current: number, total: number): (number | "...")[]
+```
+
+Genera lo que pinta `Paginator`: números y, entre ellos, `"..."`.
+
+1. **Pocas páginas:** si `total <= 5`, devuelve todas (`[1, 2, 3, ...]`).
+2. **Páginas a mostrar:** arma `[1, current - 1, current, current + 1, total]` (primera, vecinas, actual y última). El `Set` elimina duplicados, el `filter` descarta lo fuera de `1..total` y el `sort` las ordena.
+3. **Puntos suspensivos:** con `flatMap` recorre las páginas y, cuando corresponde, antepone `"..."` a la página.
+
+Ejemplo (verificado): `getPageNumbers(1, 10)` devuelve `[1, 2, "...", 10]`.
+
+> **Bug conocido en el paso 3:** la condición es `pages[i - 1] > 1` (la página anterior es mayor que 1), cuando debería ser `page - pages[i - 1] > 1` (hay un hueco real entre ambas). Resultado actual de `getPageNumbers(3, 10)`: `[1, 2, "...", 3, "...", 4, "...", 10]`, con `"..."` entre páginas consecutivas. Lo correcto sería `[1, 2, 3, 4, "...", 10]`.
+
+
+## Qué hace `app/(dashboard)/students/page.tsx`
+
+Página de listado `/students`. Es un Server Component que lee la URL (`?q=` y `?page=`), pide los estudiantes a la API y muestra tabla, contador y paginador.
+
+### Imports y constante
+
+- Usa `filterStudents` y `paginate` de `lib/student-list.ts`, los componentes de UI (`Section`, `StudentTable`, `StudentSearch`, `Paginator`) y el tipo `Student`.
+- `PAGE_SIZE = 6` define cuántos estudiantes se muestran por página.
+
+### `StudentResults` (componente async)
+
+```tsx
+async function StudentResults({ searchParams }: Pick<PageProps<"/students">, "searchParams">)
+```
+
+1. **Lee la URL:** `await searchParams` (en esta versión de Next es una Promise) y extrae `q` y `page`. `term` es `q` solo si es un `string` (también podría llegar como arreglo); si no, `""`.
+2. **Pide los datos:** `getStudents()` de `lib/student-api.ts` (axios, con caché de minutos). Si la API falla, axios lanza el error.
+3. **`await connection()`:** marca el render como dinámico (por request), así que la lista no se congela en el build.
+4. **Filtra y pagina:** `filterStudents(studentList, term)` y luego `paginate(refinedList, Number(page) || 1, PAGE_SIZE)`. Si `page` no es un número válido cae a la página 1.
+5. **Pinta:**
+   - Un `<p>` con la fecha de generación (`new Date().toISOString()`).
+   - `StudentTable` si hay resultados; si no, el mensaje "No se encontraron estudiantes con {term}".
+   - Un `<footer>` con el total y el `Paginator`, que recibe `basePath="/students"`, la página actual, el total de páginas y `params={{ q: term }}` (solo si hay término) para conservar la búsqueda al cambiar de página.
+
+### `StudentPage` (export por defecto)
+
+Es síncrona y no hace `await`: solo arma la estructura y le pasa a `StudentResults` la Promise de `searchParams`. Tiene dos `Suspense`:
+
+- Uno para `StudentSearch`, que usa `useSearchParams`.
+- Otro para `StudentResults`, con el fallback "Cargando estudiantes...". Mientras llegan los datos se ve el buscador y el título, no una pantalla en blanco.
+
+## Qué hace `app/(dashboard)/students/[id]/page.tsx`
+
+Página de detalle `/students/:id`. El segmento `[id]` es dinámico: el valor de la URL llega en `params.id`.
+
+### Tipos locales
+
+`Grade` (`subject`, `grade`) y `Student` (`id`, `name`, `email`, `nickname`, `grades?` opcional). Están definidos en el archivo y no reutilizan `interfaces/student.interface.ts` (aunque `lib/student-api.ts` sí los reexporta).
+
+### `getStudentById(id)` (con caché)
+
+```ts
+async function getStudentById(id: string) {
+  "use cache"
+  cacheLife("minutes");
+  cacheTag("students", `student-${id}`)
+  const student = await getStudent(id)   // lib/student-api.ts
+  return { student, generatedAt: new Date().toISOString() }
+}
+```
+
+1. **`"use cache"`:** el resultado de la función se guarda en caché (requiere `cacheComponents`, activo en `next.config.ts`). El `id` forma parte de la clave, así que cada estudiante tiene su propia entrada.
+2. **`cacheLife("minutes")`:** perfil de duración corto; pasado ese tiempo se vuelve a pedir a la API.
+3. **`cacheTag("students", "student-<id>")`:** etiquetas para invalidar a demanda con `revalidateTag`: todas las del listado (`students`) o solo un estudiante (`student-<id>`).
+4. **Fetch:** delega en `getStudent(id)` de `lib/student-api.ts` (`GET {API_URL}/student/{id}`). Hay dos capas de caché: la de `getStudent` y la de `getStudentById`.
+5. **Retorno:** `{ student, generatedAt }`. Como `generatedAt` se calcula dentro de la función cacheada, la fecha mostrada es la de cuando se generó el caché, no la del request.
+
+### `generateStaticParams()`
+
+Pide la lista con `getStudents()` y devuelve `[{ id }, ...]`. Next usa esa lista para pre-renderizar las páginas de detalle en el build. Consecuencia: **la API tiene que estar arriba al hacer `pnpm build`**.
+
+### `generateMetadata({ params })`
+
+Busca el estudiante (reusa `getStudentById`, que está en caché) y devuelve `title` (nombre) y `description` ("Profile of ...").
+
+> **Bug conocido:** la función no tiene `export`, así que Next la ignora y el título de la pestaña no cambia al nombre del estudiante. Basta con `export async function generateMetadata`.
+
+### `StudentDetail` y `StudentDetailPage`
+
+- `StudentDetail` (async): hace `await params`, llama a `getStudentById` y muestra nombre (`h1`), email y `@nickname`, la lista de notas (`student.grades?.map`, con `key={grade.subject}`; si no hay notas no pinta nada) y "Generado {generatedAt}".
+- `StudentDetailPage` (export por defecto, síncrona) envuelve a `StudentDetail` en un `Suspense` con el fallback "Cargando estudiante...", y le pasa la Promise de `params` sin esperarla.
+
+## Scripts
+
+| Comando | Para qué sirve |
+|---------|----------------|
+| `pnpm dev` | Servidor de desarrollo (Turbopack) |
+| `pnpm build` | Build de producción, imprime la tabla de rutas |
+| `pnpm start` | Sirve el build de producción |
+| `pnpm lint` | ESLint |
